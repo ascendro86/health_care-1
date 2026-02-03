@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Medical Doc Assistant</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Medical Document Assistant</h1>
+      <p>Upload documents, ask questions, and generate reports.</p>
+    </header>
+
+    <section class="card">
+      <h2>1) Upload Documents</h2>
+      <input id="fileInput" type="file" multiple />
+      <button id="uploadBtn">Upload</button>
+      <button id="syncDriveBtn">Sync Google Drive</button>
+      <div id="uploadStatus"></div>
+    </section>
+
+    <section class="card">
+      <h2>2) Chat</h2>
+      <div class="row">
+        <input id="sessionId" type="text" placeholder="Session ID" value="demo-session" />
+        <input id="chatInput" type="text" placeholder="Ask a question..." />
+        <button id="sendBtn">Send</button>
+      </div>
+      <div id="chatLog" class="chat"></div>
+    </section>
+
+    <section class="card">
+      <h2>3) Generate Report</h2>
+      <input id="reportSections" type="text" placeholder="Sections (comma separated)" value="Introduction, Clinical Findings, Patient Tables, Summary" />
+      <button id="reportBtn">Generate</button>
+      <div id="reportStatus"></div>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
