@@ -11,13 +11,31 @@ from ..storage import ensure_dir
 
 COLLECTION_NAME = "documents"
 
+# Global instance - initialized lazily on first use
+_embedder = None
+_client = None
+
 
 class VectorStore:
     def __init__(self) -> None:
-        ensure_dir(settings.qdrant_path)
-        self.client = QdrantClient(path=settings.qdrant_path)
-        self.embedder = SentenceTransformer(settings.embed_model)
+        self.client = self._get_client()
+        self.embedder = self._get_embedder()
         self._ensure_collection()
+
+    @staticmethod
+    def _get_client() -> QdrantClient:
+        global _client
+        if _client is None:
+            ensure_dir(settings.qdrant_path)
+            _client = QdrantClient(path=settings.qdrant_path)
+        return _client
+
+    @staticmethod
+    def _get_embedder() -> SentenceTransformer:
+        global _embedder
+        if _embedder is None:
+            _embedder = SentenceTransformer(settings.embed_model)
+        return _embedder
 
     def _ensure_collection(self) -> None:
         existing = [c.name for c in self.client.get_collections().collections]

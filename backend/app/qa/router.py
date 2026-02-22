@@ -9,8 +9,22 @@ from ..llm import OllamaClient
 
 
 router = APIRouter(prefix="/chat", tags=["chat"])
-vector_store = VectorStore()
-llm = OllamaClient()
+_vector_store = None
+_llm = None
+
+
+def get_vector_store() -> VectorStore:
+    global _vector_store
+    if _vector_store is None:
+        _vector_store = VectorStore()
+    return _vector_store
+
+
+def get_llm() -> OllamaClient:
+    global _llm
+    if _llm is None:
+        _llm = OllamaClient()
+    return _llm
 
 
 class ChatRequest(BaseModel):
@@ -42,7 +56,10 @@ def _drive_link(file_id: Optional[str]) -> Optional[str]:
 
 @router.post("", response_model=ChatResponse)
 def chat(req: ChatRequest) -> ChatResponse:
-    chunks = vector_store.search(req.message, limit=6)
+    vector_store = get_vector_store()
+    llm = get_llm()
+    
+    chunks = vector_store.search(req.message, limit=10)
     if not chunks:
         return ChatResponse(answer="Information not available in provided documents.", citations=[])
 
@@ -57,7 +74,7 @@ def chat(req: ChatRequest) -> ChatResponse:
     system_prompt = (
         "You are a clinical document assistant. Answer ONLY using the provided context. "
         "If the answer is not in context, respond exactly with: Information not available in provided documents. "
-        "Return JSON with keys: answer (string), citations (array of chunk_id strings used)."
+        "At the end of your answer, list the citations as: Citations: chunk_id1, chunk_id2, ..."
     )
 
     messages = [
@@ -67,14 +84,16 @@ def chat(req: ChatRequest) -> ChatResponse:
         {"role": "user", "content": req.message},
     ]
 
-    raw = llm.chat(messages, format_json=True)
-    try:
-        data = json.loads(raw)
-    except json.JSONDecodeError:
-        data = {"answer": "Information not available in provided documents.", "citations": []}
-
-    answer = data.get("answer", "Information not available in provided documents.")
-    cited_ids = set(data.get("citations", []))
+    raw = llm.chat(messages, format_json=False)
+    # Parse answer and citations from text
+    if "Citations:" in raw:
+        parts = raw.split("Citations:", 1)
+        answer = parts[0].strip()
+        citations_part = parts[1].strip()
+        cited_ids = set(c.strip() for c in citations_part.split(",") if c.strip())
+    else:
+        answer = raw.strip()
+        cited_ids = set()
 
     citations: List[Citation] = []
     for c in chunks:

@@ -14,7 +14,14 @@ from ..config import settings
 
 
 router = APIRouter(prefix="/ingest", tags=["ingest"])
-vector_store = VectorStore()
+_vector_store = None
+
+
+def get_vector_store() -> VectorStore:
+    global _vector_store
+    if _vector_store is None:
+        _vector_store = VectorStore()
+    return _vector_store
 
 
 class IngestResponse(BaseModel):
@@ -23,6 +30,7 @@ class IngestResponse(BaseModel):
 
 @router.post("/upload", response_model=IngestResponse)
 async def ingest_upload(files: List[UploadFile] = File(...)) -> IngestResponse:
+    vector_store = get_vector_store()
     total = 0
     for f in files:
         content = await f.read()
@@ -36,6 +44,7 @@ async def ingest_upload(files: List[UploadFile] = File(...)) -> IngestResponse:
 
 @router.post("/drive", response_model=IngestResponse)
 def ingest_drive() -> IngestResponse:
+    vector_store = get_vector_store()
     if not settings.drive_shared_folder_id:
         return IngestResponse(ingested=0)
     files = list_shared_folder_files(settings.drive_shared_folder_id)

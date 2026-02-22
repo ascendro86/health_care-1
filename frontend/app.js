@@ -45,30 +45,38 @@ sendBtn.addEventListener('click', async () => {
   const payload = { session_id: sessionId.value.trim() || 'demo-session', message: msg };
   appendLine(`User: ${msg}`);
   chatInput.value = '';
-  const res = await fetch('/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
-  const data = await res.json();
-  appendLine(`Assistant: ${data.answer}`);
-  if (data.citations && data.citations.length) {
-    appendLine('Citations:');
-    for (const c of data.citations) {
-      const item = document.createElement('div');
-      item.textContent = `- ${c.doc_name} :: ${c.chunk_id} `;
-      if (c.drive_link) {
-        const link = document.createElement('a');
-        link.href = c.drive_link;
-        link.target = '_blank';
-        link.rel = 'noopener';
-        link.textContent = '[Drive file]';
-        item.appendChild(link);
-      }
-      chatLog.appendChild(item);
+  try {
+    const res = await fetch('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${res.statusText}`);
     }
+    const data = await res.json();
+    appendLine(`Assistant: ${data.answer}`);
+    if (data.citations && data.citations.length) {
+      appendLine('Citations:');
+      for (const c of data.citations) {
+        const item = document.createElement('div');
+        item.textContent = `- ${c.doc_name} :: ${c.chunk_id} `;
+        if (c.drive_link) {
+          const link = document.createElement('a');
+          link.href = c.drive_link;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.textContent = '[Drive file]';
+          item.appendChild(link);
+        }
+        chatLog.appendChild(item);
+      }
+    }
+    appendLine(' ');
+  } catch (error) {
+    appendLine(`Error: ${error.message}`);
+    appendLine(' ');
   }
-  appendLine(' ');
 });
 
 reportBtn.addEventListener('click', async () => {
@@ -76,11 +84,18 @@ reportBtn.addEventListener('click', async () => {
   if (!sections.length) return;
   reportStatus.textContent = 'Generating report...';
   const payload = { session_id: sessionId.value.trim() || 'demo-session', sections };
-  const res = await fetch('/report', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
-  const data = await res.json();
-  reportStatus.innerHTML = `Report ready: <a href="${data.download_url}">Download PDF</a>`;
+  try {
+    const res = await fetch('/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+    }
+    const data = await res.json();
+    reportStatus.innerHTML = `Report ready: <a href="${data.download_url}">Download PDF</a>`;
+  } catch (error) {
+    reportStatus.textContent = `Error: ${error.message}`;
+  }
 });

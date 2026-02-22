@@ -14,7 +14,7 @@ app.include_router(ingest_router)
 app.include_router(chat_router)
 app.include_router(report_router)
 
-static_dir = os.path.join(os.path.dirname(__file__), "static")
+static_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend"))
 app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")
 
 
